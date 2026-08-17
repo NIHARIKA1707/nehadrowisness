@@ -1,4 +1,3 @@
-```python
 import streamlit as st
 import tensorflow as tf
 import numpy as np
@@ -712,15 +711,11 @@ st.caption(
 
 st.markdown(
     """
-    <div class="footer">
-
-        <b>DriveGuard AI</b><br>
-
-        AI Agent for Driver Drowsiness Detection and
-        Intelligent Road Safety Assistance using EfficientNet-B0
-
-    </div>
+    <h1 style="text-align:center;">
+    🚗 AI Agent for Driver Drowsiness Detection and
+    Intelligent Road Safety Assistance using EfficientNet-B0
+    </h1>
     """,
     unsafe_allow_html=True
 )
-```
+
