@@ -1,8 +1,10 @@
+```python
 import streamlit as st
 import tensorflow as tf
 import numpy as np
 from PIL import Image
 from pathlib import Path
+
 
 # ============================================================
 # PAGE CONFIG
@@ -15,13 +17,18 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
+
 # ============================================================
-# SETTINGS
+# CONFIGURATION
 # ============================================================
 
 MODEL_PATH = Path(__file__).parent / "EfficientNet_B0.keras"
+
 IMG_SIZE = (224, 224)
 
+# IMPORTANT:
+# Keep this order exactly the same as the order used
+# when your model was trained.
 CLASS_NAMES = [
     "Closed",
     "Open",
@@ -29,246 +36,104 @@ CLASS_NAMES = [
     "yawn"
 ]
 
-# ============================================================
-# CUSTOM CSS
-# ============================================================
-
-st.markdown("""
-<style>
-
-.stApp {
-    background-color: #0b0f14;
-    color: white;
-}
-
-.block-container {
-    max-width: 1200px;
-    padding: 1rem 2rem 3rem;
-}
-
-/* Main title */
-
-.main-title {
-    text-align: center;
-    font-size: 26px;
-    font-weight: 800;
-    color: white;
-    margin-bottom: 18px;
-}
-
-/* White separator */
-
-.separator {
-    height: 16px;
-    background: white;
-    border-radius: 8px;
-    margin: 18px 0 25px 0;
-}
-
-/* Section */
-
-.section {
-    background: #0b0f14;
-    padding: 5px 0 10px 0;
-}
-
-/* Headers */
-
-h1, h2, h3 {
-    color: white !important;
-}
-
-.section-title {
-    font-size: 20px;
-    font-weight: 700;
-    margin-bottom: 10px;
-}
-
-/* Cards */
-
-.card {
-    background: #111827;
-    border: 1px solid #263244;
-    border-radius: 8px;
-    padding: 16px;
-    min-height: 120px;
-}
-
-.card-title {
-    font-size: 15px;
-    font-weight: 700;
-    margin-bottom: 8px;
-}
-
-.card-text {
-    color: #cbd5e1;
-    font-size: 12px;
-}
-
-/* Metrics */
-
-.metric {
-    font-size: 22px;
-    font-weight: 700;
-    color: white;
-}
-
-.metric-label {
-    color: #94a3b8;
-    font-size: 11px;
-}
-
-/* Status */
-
-.alert {
-    background: #3f1d1d;
-    border: 1px solid #ef4444;
-    padding: 15px;
-    border-radius: 8px;
-    color: #fecaca;
-}
-
-.safe {
-    background: #123524;
-    border: 1px solid #22c55e;
-    padding: 15px;
-    border-radius: 8px;
-    color: #bbf7d0;
-}
-
-.info-box {
-    background: #102a43;
-    border: 1px solid #1d4ed8;
-    padding: 12px;
-    border-radius: 7px;
-    color: #dbeafe;
-    font-size: 13px;
-}
-
-/* Footer */
-
-.footer {
-    text-align: center;
-    color: #64748b;
-    padding: 25px;
-    font-size: 12px;
-}
-
-</style>
-""", unsafe_allow_html=True)
 
 # ============================================================
-# LOAD MODEL
+# PROFESSIONAL CSS
 # ============================================================
 
-@st.cache_resource
+st.markdown(
+    """
+    <style>
+
+    .block-container {
+        max-width: 1250px;
+        padding-top: 2rem;
+        padding-bottom: 3rem;
+    }
+
+    .main-title {
+        text-align: center;
+        font-size: 2.4rem;
+        font-weight: 800;
+        margin-bottom: 8px;
+    }
+
+    .subtitle {
+        text-align: center;
+        color: #64748b;
+        font-size: 1.05rem;
+        margin-bottom: 30px;
+    }
+
+    .section-card {
+        padding: 25px;
+        border-radius: 20px;
+        border: 1px solid #dbe3ec;
+        margin-top: 20px;
+        margin-bottom: 20px;
+    }
+
+    .small-title {
+        font-size: 1.15rem;
+        font-weight: 700;
+    }
+
+    .footer {
+        text-align: center;
+        color: #64748b;
+        padding: 30px 10px;
+    }
+
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+
+
+# ============================================================
+# MODEL LOADING
+# ============================================================
+
+@st.cache_resource(show_spinner="Loading EfficientNet-B0...")
 def load_model():
 
-    if not MODEL_PATH.exists():
-        return None
+    return tf.keras.models.load_model(
+        MODEL_PATH,
+        compile=False
+    )
+
+
+model = None
+model_error = None
+
+if MODEL_PATH.exists():
 
     try:
-        return tf.keras.models.load_model(
-            MODEL_PATH,
-            compile=False
-        )
-    except Exception:
-        return None
+        model = load_model()
 
+    except Exception as e:
 
-model = load_model()
+        model_error = str(e)
+
 
 # ============================================================
-# TITLE
+# MAIN TITLE
 # ============================================================
 
 st.markdown(
     """
     <div class="main-title">
-    🚗 AI Agent for Driver Drowsiness Detection and Intelligent
-    <br>
-    Road Safety Assistance using EfficientNet-B0
+        🚗 AI Agent for Driver Drowsiness Detection and
+        Intelligent Road Safety Assistance using EfficientNet-B0
+    </div>
+
+    <div class="subtitle">
+        DriveGuard AI • Intelligent Driver Safety Analytics
     </div>
     """,
     unsafe_allow_html=True
 )
 
-st.markdown('<div class="separator"></div>', unsafe_allow_html=True)
-
-# ============================================================
-# PROBLEM STATEMENT
-# ============================================================
-
-st.markdown(
-    '<div class="section-title">🎯 Problem Statement</div>',
-    unsafe_allow_html=True
-)
-
-st.markdown(
-    """
-    <div class="card">
-    <b>AI Agent for Driver Drowsiness Detection and Intelligent Road Safety Assistance</b>
-    <br><br>
-    Driver drowsiness is an important road-safety concern.
-    The objective of this project is to develop an AI-powered
-    system that identifies visual signs of driver drowsiness
-    and provides an early safety warning.
-    <br><br>
-    The system uses the EfficientNet-B0 deep-learning model
-    to analyze visual patterns related to driver eye closure
-    and yawning.
-    </div>
-    """,
-    unsafe_allow_html=True
-)
-
-st.markdown("### 🧠 Model Used")
-
-c1, c2, c3 = st.columns(3)
-
-with c1:
-    st.markdown(
-        """
-        <div class="card">
-        <div class="metric-label">Deep Learning Model</div>
-        <div class="metric">EfficientNet-B0</div>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-with c2:
-    st.markdown(
-        """
-        <div class="card">
-        <div class="metric-label">Input Size</div>
-        <div class="metric">224 × 224</div>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-with c3:
-    st.markdown(
-        """
-        <div class="card">
-        <div class="metric-label">Output Classes</div>
-        <div class="metric">4</div>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-st.markdown("### 🛡️ Intelligent Road Safety Assistance")
-
-st.write(
-    "The system provides an AI-assisted indication of "
-    "drowsiness-related visual patterns and displays a "
-    "safety-awareness message when a possible drowsiness "
-    "state is detected."
-)
-
-st.markdown('<div class="separator"></div>', unsafe_allow_html=True)
 
 # ============================================================
 # MODEL STATUS
@@ -276,286 +141,468 @@ st.markdown('<div class="separator"></div>', unsafe_allow_html=True)
 
 if model is None:
 
-    st.warning(
-        "⚠️ EfficientNet_B0.keras is not available. "
-        "The interface is running in UI mode. "
-        "Add the trained model file to enable prediction."
+    st.error(
+        "⚠️ EfficientNet_B0.keras could not be loaded."
     )
 
-else:
+    st.info(
+        "Make sure EfficientNet_B0.keras is uploaded "
+        "to the same GitHub repository folder as app.py."
+    )
 
-    st.success("🟢 EfficientNet-B0 model loaded successfully.")
+    if model_error:
+
+        with st.expander("Technical error"):
+
+            st.code(model_error)
+
+
+# ============================================================
+# PROJECT OVERVIEW
+# ============================================================
+
+st.markdown(
+    '<div class="section-card">',
+    unsafe_allow_html=True
+)
+
+st.header("🎯 Project Overview")
+
+st.write(
+    "This project presents an AI-powered driver monitoring "
+    "system designed to identify visual signs associated "
+    "with driver drowsiness and provide intelligent road "
+    "safety assistance."
+)
+
+st.write(
+    "The system uses EfficientNet-B0 to classify driver "
+    "images into four trained categories: Closed, Open, "
+    "no_yawn and yawn."
+)
+
+st.markdown(
+    '</div>',
+    unsafe_allow_html=True
+)
+
 
 # ============================================================
 # DROWSINESS DETECTION
 # ============================================================
 
 st.markdown(
-    '<div class="section-title">🔍 Driver Drowsiness Detection</div>',
+    '<div class="section-card">',
     unsafe_allow_html=True
 )
 
+st.header("🔍 Driver Drowsiness Detection")
+
 st.write(
-    "Upload a driver image or use the camera to run "
-    "the EfficientNet-B0 prediction."
+    "Upload a clear driver image or use the camera. "
+    "The image is processed by the trained EfficientNet-B0 model."
 )
 
-left, right = st.columns(2)
 
-# ============================================================
-# INPUT
-# ============================================================
+if model is not None:
 
-with left:
-
-    st.markdown("### 📷 Input")
-
-    input_type = st.radio(
-        "Choose input method",
-        [
-            "📁 Upload Image",
-            "📷 Camera"
-        ],
-        horizontal=True
+    input_col, result_col = st.columns(
+        [1, 1],
+        gap="large"
     )
 
-    image = None
 
-    if input_type == "📁 Upload Image":
+    # --------------------------------------------------------
+    # INPUT
+    # --------------------------------------------------------
 
-        uploaded_file = st.file_uploader(
-            "Upload a JPG, JPEG or PNG image",
-            type=["jpg", "jpeg", "png"]
+    with input_col:
+
+        st.subheader("📷 Image Input")
+
+        input_method = st.radio(
+            "Choose input method",
+            [
+                "📁 Upload Image",
+                "📷 Camera"
+            ],
+            horizontal=True
         )
 
-        if uploaded_file:
+        image = None
 
-            image = Image.open(
-                uploaded_file
-            ).convert("RGB")
 
-    else:
+        if input_method == "📁 Upload Image":
 
-        camera_image = st.camera_input(
-            "Take a driver image"
-        )
-
-        if camera_image:
-
-            image = Image.open(
-                camera_image
-            ).convert("RGB"
+            uploaded_file = st.file_uploader(
+                "Upload JPG, JPEG or PNG",
+                type=[
+                    "jpg",
+                    "jpeg",
+                    "png"
+                ]
             )
 
-    if image:
+            if uploaded_file is not None:
 
-        st.image(
-            image,
-            caption="Input Image",
-            use_container_width=True
-        )
+                image = Image.open(
+                    uploaded_file
+                ).convert("RGB")
 
-    else:
 
-        st.info(
-            "👆 Upload an image or use the camera "
-            "to start detection."
-        )
+        else:
 
-# ============================================================
-# PREDICTION
-# ============================================================
-
-with right:
-
-    st.markdown("### 🧠 AI Detection Result")
-
-    if image is None:
-
-        st.info(
-            "Prediction result will appear here."
-        )
-
-    elif model is None:
-
-        st.warning(
-            "⚠️ Model not found."
-        )
-
-        st.write(
-            "Upload `EfficientNet_B0.keras` to enable "
-            "real AI prediction."
-        )
-
-    else:
-
-        # Resize
-        resized_image = image.resize(IMG_SIZE)
-
-        # Convert to numpy
-        image_array = np.asarray(
-            resized_image,
-            dtype=np.float32
-        )
-
-        # Batch dimension
-        image_array = np.expand_dims(
-            image_array,
-            axis=0
-        )
-
-        # Prediction
-        probabilities = model.predict(
-            image_array,
-            verbose=0
-        )[0]
-
-        prediction_index = int(
-            np.argmax(probabilities)
-        )
-
-        prediction = CLASS_NAMES[
-            prediction_index
-        ]
-
-        confidence = float(
-            probabilities[
-                prediction_index
-            ]
-        )
-
-        # ====================================================
-        # RESULT
-        # ====================================================
-
-        st.metric(
-            "Prediction",
-            prediction
-        )
-
-        st.metric(
-            "Confidence",
-            f"{confidence * 100:.2f}%"
-        )
-
-        # Drowsiness logic
-
-        if confidence < 0.60:
-
-            st.warning(
-                "⚠️ Low-confidence prediction. "
-                "Please provide a clearer image."
+            camera_file = st.camera_input(
+                "Take a driver image"
             )
 
-        elif prediction in ["Closed", "yawn"]:
+            if camera_file is not None:
 
-            st.markdown(
-                """
-                <div class="alert">
-                🚨 <b>DRIVER DROWSY</b>
-                <br><br>
-                Possible drowsiness detected.
-                Please stop at a safe location and take a break.
-                </div>
-                """,
-                unsafe_allow_html=True
+                image = Image.open(
+                    camera_file
+                ).convert("RGB")
+
+
+        if image is not None:
+
+            st.image(
+                image,
+                caption="Input Image",
+                use_container_width=True
             )
 
         else:
 
-            st.markdown(
-                """
-                <div class="safe">
-                ✅ <b>DRIVER ALERT</b>
-                <br><br>
-                No strong visual indication of drowsiness detected.
-                </div>
-                """,
-                unsafe_allow_html=True
+            st.info(
+                "Upload an image or use the camera "
+                "to start detection."
             )
 
-        # ====================================================
-        # PROBABILITIES
-        # ====================================================
 
-        st.markdown("### 📊 Prediction Probabilities")
+    # --------------------------------------------------------
+    # RESULT
+    # --------------------------------------------------------
 
-        results = sorted(
-            zip(
-                CLASS_NAMES,
-                probabilities
-            ),
-            key=lambda x: x[1],
-            reverse=True
-        )
+    with result_col:
 
-        for class_name, probability in results:
+        st.subheader("🧠 AI Detection Result")
 
-            st.write(
-                f"**{class_name}** — "
-                f"{probability * 100:.2f}%"
+
+        if image is not None:
+
+            # ----------------------------------------------
+            # PREPROCESSING
+            # ----------------------------------------------
+
+            resized_image = image.resize(
+                IMG_SIZE
             )
 
-            st.progress(
-                float(probability)
+            image_array = np.asarray(
+                resized_image,
+                dtype=np.float32
             )
 
-st.markdown('<div class="separator"></div>', unsafe_allow_html=True)
+            image_array = np.expand_dims(
+                image_array,
+                axis=0
+            )
 
-# ============================================================
-# MODEL PERFORMANCE
-# ============================================================
+
+            # ----------------------------------------------
+            # PREDICTION
+            # ----------------------------------------------
+
+            try:
+
+                probabilities = model.predict(
+                    image_array,
+                    verbose=0
+                )[0]
+
+
+                prediction_index = int(
+                    np.argmax(probabilities)
+                )
+
+
+                prediction = CLASS_NAMES[
+                    prediction_index
+                ]
+
+
+                confidence = float(
+                    probabilities[
+                        prediction_index
+                    ]
+                )
+
+
+                # ------------------------------------------
+                # RESULT MESSAGE
+                # ------------------------------------------
+
+                if confidence < 0.60:
+
+                    st.warning(
+                        "⚠️ Low-confidence prediction"
+                    )
+
+                    st.write(
+                        "The model is not sufficiently "
+                        "confident about this image. "
+                        "Try a clearer driver image."
+                    )
+
+
+                elif prediction in [
+                    "Closed",
+                    "yawn"
+                ]:
+
+                    st.error(
+                        f"⚠️ Possible drowsiness detected: "
+                        f"{prediction}"
+                    )
+
+                    st.warning(
+                        "For safety, if the driver feels "
+                        "tired, stop at a safe location "
+                        "and take a break."
+                    )
+
+
+                else:
+
+                    st.success(
+                        f"✅ Detected state: {prediction}"
+                    )
+
+
+                # ------------------------------------------
+                # METRICS
+                # ------------------------------------------
+
+                metric1, metric2 = st.columns(2)
+
+                metric1.metric(
+                    "Prediction",
+                    prediction
+                )
+
+                metric2.metric(
+                    "Confidence",
+                    f"{confidence * 100:.2f}%"
+                )
+
+
+                # ------------------------------------------
+                # PROBABILITIES
+                # ------------------------------------------
+
+                st.subheader(
+                    "📊 Prediction Probabilities"
+                )
+
+                probability_results = sorted(
+                    zip(
+                        CLASS_NAMES,
+                        probabilities
+                    ),
+                    key=lambda item: item[1],
+                    reverse=True
+                )
+
+
+                for class_name, probability in \
+                        probability_results:
+
+                    st.write(
+                        f"**{class_name}** — "
+                        f"{probability * 100:.2f}%"
+                    )
+
+                    st.progress(
+                        float(probability)
+                    )
+
+
+            except Exception as e:
+
+                st.error(
+                    "Prediction failed."
+                )
+
+                st.code(
+                    str(e)
+                )
+
 
 st.markdown(
-    '<div class="section-title">📊 Model Performance Comparison</div>',
+    '</div>',
     unsafe_allow_html=True
 )
 
-st.write(
-    "Previously reported evaluation results from the project:"
+
+# ============================================================
+# TRAFFIC & ROAD IMAGE INFORMATION
+# ============================================================
+
+st.markdown(
+    '<div class="section-card">',
+    unsafe_allow_html=True
 )
 
-p1, p2, p3 = st.columns(3)
+st.header("🚦 Traffic & Road Safety Assistance")
 
-with p1:
+st.write(
+    "The current EfficientNet-B0 model is trained specifically "
+    "for drowsiness-related classes. It is not a traffic-sign "
+    "or traffic-light recognition model."
+)
+
+st.info(
+    "💡 Traffic signals, road signs and vehicles should not "
+    "be classified using the current four-class drowsiness model."
+)
+
+st.write(
+    "**Current supported classes:** "
+    "Closed • Open • no_yawn • yawn"
+)
+
+st.write(
+    "A dedicated traffic-signal model can be integrated later "
+    "for Red / Yellow / Green and road-sign recognition."
+)
+
+st.markdown(
+    '</div>',
+    unsafe_allow_html=True
+)
+
+
+# ============================================================
+# INTELLIGENT ROAD SAFETY ASSISTANCE
+# ============================================================
+
+st.markdown(
+    '<div class="section-card">',
+    unsafe_allow_html=True
+)
+
+st.header("🛡️ Intelligent Road Safety Assistance")
+
+
+safety_col1, safety_col2, safety_col3 = st.columns(3)
+
+
+with safety_col1:
+
+    st.info(
+        "👁️ **Drowsiness Monitoring**\n\n"
+        "Analyzes visual patterns associated "
+        "with the trained drowsiness classes."
+    )
+
+
+with safety_col2:
+
+    st.warning(
+        "⚠️ **Drowsiness Alert**\n\n"
+        "Possible drowsiness states are highlighted "
+        "with an on-screen safety warning."
+    )
+
+
+with safety_col3:
+
+    st.success(
+        "🛑 **Safety Recommendation**\n\n"
+        "If tired, the driver should stop at a "
+        "safe location and take a break."
+    )
+
+
+st.markdown(
+    '</div>',
+    unsafe_allow_html=True
+)
+
+
+# ============================================================
+# MODEL PERFORMANCE COMPARISON
+# ============================================================
+
+st.markdown(
+    '<div class="section-card">',
+    unsafe_allow_html=True
+)
+
+st.header("📊 Model Performance Comparison")
+
+st.write(
+    "Previously reported evaluation results:"
+)
+
+
+performance1, performance2, performance3 = \
+    st.columns(3)
+
+
+with performance1:
+
     st.metric(
         "CNN",
         "72.29%"
     )
 
-with p2:
+
+with performance2:
+
     st.metric(
         "MobileNetV3-Small",
         "84.53%"
     )
 
-with p3:
+
+with performance3:
+
     st.metric(
         "🏆 EfficientNet-B0",
         "90.53%"
     )
 
-performance_data = {
+
+st.subheader("Performance Metrics")
+
+
+performance_table = {
+
     "Model": [
         "CNN",
         "MobileNetV3-Small",
         "EfficientNet-B0"
     ],
+
     "Accuracy": [
         "72.29%",
         "84.53%",
         "90.53%"
     ],
+
     "Precision": [
         "72.86%",
         "85.79%",
         "91.19%"
     ],
+
     "Recall": [
         "72.29%",
         "84.53%",
         "90.53%"
     ],
+
     "F1-Score": [
         "72.11%",
         "84.15%",
@@ -563,9 +610,14 @@ performance_data = {
     ]
 }
 
-st.table(performance_data)
 
-st.markdown("### 📈 Accuracy Comparison")
+st.table(
+    performance_table
+)
+
+
+st.subheader("📈 Accuracy Comparison")
+
 
 st.bar_chart(
     {
@@ -575,111 +627,54 @@ st.bar_chart(
     }
 )
 
+
 st.success(
     "🏆 EfficientNet-B0 currently has the highest "
     "reported accuracy: 90.53%."
 )
 
-st.markdown('<div class="separator"></div>', unsafe_allow_html=True)
-
-# ============================================================
-# ROAD SAFETY
-# ============================================================
-
 st.markdown(
-    '<div class="section-title">🛡️ Intelligent Road Safety Assistance</div>',
+    '</div>',
     unsafe_allow_html=True
 )
 
-s1, s2, s3 = st.columns(3)
-
-with s1:
-    st.markdown(
-        """
-        <div class="card">
-        👁️ <b>Visual Analysis</b>
-        <br><br>
-        <span class="card-text">
-        The model analyzes visual patterns associated
-        with the trained drowsiness classes.
-        </span>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-with s2:
-    st.markdown(
-        """
-        <div class="card">
-        ⚠️ <b>Drowsiness Alert</b>
-        <br><br>
-        <span class="card-text">
-        Possible drowsiness states are highlighted
-        with a safety warning.
-        </span>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-with s3:
-    st.markdown(
-        """
-        <div class="card">
-        🛑 <b>Safety Recommendation</b>
-        <br><br>
-        <span class="card-text">
-        Drivers who feel tired should stop safely
-        and take an appropriate break.
-        </span>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-st.warning(
-    "This is an AI-assisted academic project and should "
-    "not be treated as a certified vehicle safety or "
-    "emergency system."
-)
-
-st.markdown('<div class="separator"></div>', unsafe_allow_html=True)
 
 # ============================================================
 # PROJECT SUMMARY
 # ============================================================
 
 st.markdown(
-    '<div class="section-title">📘 Project Summary</div>',
+    '<div class="section-card">',
     unsafe_allow_html=True
 )
 
-a, b, c, d = st.columns(4)
+st.header("📘 Project Summary")
 
-with a:
-    st.metric(
-        "Model",
-        "EfficientNet-B0"
-    )
 
-with b:
-    st.metric(
-        "Reported Accuracy",
-        "90.53%"
-    )
+summary1, summary2, summary3, summary4 = \
+    st.columns(4)
 
-with c:
-    st.metric(
-        "Classes",
-        "4"
-    )
 
-with d:
-    st.metric(
-        "System Status",
-        "Online" if model else "UI Mode"
-    )
+summary1.metric(
+    "Model",
+    "EfficientNet-B0"
+)
+
+summary2.metric(
+    "Reported Accuracy",
+    "90.53%"
+)
+
+summary3.metric(
+    "Classes",
+    "4"
+)
+
+summary4.metric(
+    "System Status",
+    "Online" if model is not None else "Offline"
+)
+
 
 st.write(
     "**Recognized Classes:** "
@@ -688,17 +683,44 @@ st.write(
 
 st.write(
     "**System Flow:** "
-    "Image / Camera → Image Preprocessing → "
+    "Image / Camera → Preprocessing → "
     "EfficientNet-B0 → Prediction → "
     "Confidence → Safety Assistance"
 )
 
+
+st.markdown(
+    '</div>',
+    unsafe_allow_html=True
+)
+
+
+# ============================================================
+# DISCLAIMER
+# ============================================================
+
+st.caption(
+    "⚠️ This is an AI-assisted academic project. "
+    "It should not be considered a certified vehicle "
+    "safety, medical or emergency system."
+)
+
+
+# ============================================================
+# FOOTER
+# ============================================================
+
 st.markdown(
     """
     <div class="footer">
-    🚗 DriveGuard AI | Driver Drowsiness Detection<br>
-    AI-assisted academic project
+
+        <b>DriveGuard AI</b><br>
+
+        AI Agent for Driver Drowsiness Detection and
+        Intelligent Road Safety Assistance using EfficientNet-B0
+
     </div>
     """,
     unsafe_allow_html=True
 )
+```
